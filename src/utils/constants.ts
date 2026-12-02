@@ -19,6 +19,11 @@ export const YOUTUBE_PLAYLIST_URL_PATTERNS = [
   "*://*.youtube.com/shorts/*list=*",
   "*://*.youtube.com/watch?*list=*",
 ] as const;
+export const EXCEPTIONAL_PLAYLIST_URL_PATTERNS = [
+  "*://*/*list=RD*",
+  "*://*/*list=TLPQM*",
+  "*://*/*list=WL*",
+] as const;
 
 export const START_THRESHOLD = 5; // TODO: should this be configurable?
 
@@ -51,6 +56,7 @@ export const OPTION_DEFAULTS = {
     title: "",
     contextualIdentity: false,
     autoOpen: false,
+    experimentalPlaylistUI: false,
   },
 } as const;
 export type OptionDomain = keyof typeof OPTION_DEFAULTS;

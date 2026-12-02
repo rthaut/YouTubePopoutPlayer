@@ -1,10 +1,11 @@
 export interface RuntimeMessage {
   action: string;
-  data:
+  data?:
     | CloseTabData
     | OpenPopoutData
     | RotateVideoData
-    | StoreDimensionsAndPositionData;
+    | StoreDimensionsAndPositionData
+    | ExportPlaylistData;
 }
 
 export interface CloseTabData {
@@ -29,4 +30,36 @@ export interface StoreDimensionsAndPositionData {
     top?: number;
     left?: number;
   };
+}
+export type PlaylistExportFormat = "json" | "csv" | "txt";
+
+export type PlaylistEXTag = "isMix" | "isQueue" | "isPrivate" | "WL";
+
+export interface PlaylistVideoItem {
+  title: string;
+  author: string;
+  length: string;
+  videoId: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+  viewCount?: string;
+  publishedDate?: string;
+  sourcePlaylistId?: string;
+  sourcePlaylistTitle?: string;
+  sourcePlaylistEXTag?: PlaylistEXTag;
+  sourceSeedVideoId?: string;
+}
+
+export interface ScrapedPlaylistData {
+  playlistId: string;
+  rawTitle: string;
+  safeTitle: string;
+  currentVideoId?: string;
+  sourcePlaylistEXTag?: PlaylistEXTag;
+  isShuffled?: boolean;
+  videos: PlaylistVideoItem[];
+}
+
+export interface ExportPlaylistData {
+  format: PlaylistExportFormat;
 }

@@ -1,0 +1,321 @@
+@charset "UTF-8";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: #1a1a1a;
+  overflow: hidden;
+}
+
+.RYPP {
+  width: 100%;
+  height: 100vh;
+  position: relative;
+  padding-right: 280px;
+  background: #1a1a1a;
+  overflow: hidden;
+  font: 400 14px/130% Arial, Helvetica, sans-serif;
+  color: #999;
+  transition: padding-right 0.22s ease;
+}
+
+.RYPP.auto-hide {
+  padding-right: 0;
+}
+
+.RYPP .RYPP-video {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: #000;
+}
+
+.RYPP .RYPP-video > iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 2;
+}
+
+/* Invisible right-edge hover trigger strip when drawer is auto-hidden */
+.RYPP-hover-edge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  z-index: 15;
+  background: transparent;
+}
+
+.RYPP-hover-edge::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 48px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.15s ease, height 0.15s ease;
+}
+
+.RYPP-hover-edge:hover::after {
+  background: rgba(192, 54, 54, 0.9);
+  height: 72px;
+}
+
+.RYPP .RYPP-playlist {
+  width: 280px;
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(34, 34, 34, 0.97);
+  border-left: 1px solid #3a3a3a;
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.RYPP.auto-hide .RYPP-playlist {
+  transform: translateX(100%);
+}
+
+.RYPP.auto-hide.drawer-hovered .RYPP-playlist {
+  transform: translateX(0);
+  box-shadow: -6px 0 24px rgba(0, 0, 0, 0.65);
+}
+
+.RYPP .RYPP-playlist > header {
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 12px 10px 12px;
+  background: #222;
+  border-bottom: 1px solid #3a3a3a;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.RYPP .RYPP-playlist > header ._h1 {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.RYPP .RYPP-playlist > header p {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  color: #aaa;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.RYPP .RYPP-header-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.RYPP .RYPP-btn {
+  background: #333;
+  color: #ddd;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.RYPP .RYPP-btn:hover {
+  background: #444;
+  color: #fff;
+}
+
+.RYPP .RYPP-btn.active {
+  background: #c03636;
+  border-color: #c03636;
+  color: #fff;
+}
+
+.RYPP .RYPP-items {
+  width: 100%;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.RYPP .RYPP-playlist ol {
+  padding: 0 0 16px 0;
+  margin: 0;
+  list-style: none;
+  counter-reset: item;
+}
+
+.RYPP .RYPP-playlist ol.collapsed-active-only {
+  padding-bottom: 0;
+}
+
+.RYPP .RYPP-playlist ol li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 8px;
+  border-bottom: 1px solid #2b2b2b;
+}
+
+.RYPP .RYPP-playlist ol li:before {
+  counter-increment: item;
+  content: counter(item);
+  font-size: 11px;
+  min-width: 18px;
+  text-align: center;
+  color: #888;
+  flex-shrink: 0;
+}
+
+.RYPP .RYPP-playlist ol li > img {
+  width: 68px;
+  height: 38px;
+  object-fit: cover;
+  background: #111;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.RYPP .RYPP-playlist ol li > p {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  color: #cacaca;
+  font-size: 12px;
+  line-height: 1.3;
+  overflow: hidden;
+}
+
+.RYPP .RYPP-playlist ol li > p > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.RYPP .RYPP-playlist ol li > p > small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #888;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.RYPP .RYPP-playlist ol li:hover {
+  background-color: #323232;
+  cursor: pointer;
+}
+
+.RYPP .RYPP-playlist ol li.selected {
+  background-color: #3a3a3a;
+  cursor: pointer;
+}
+
+.RYPP .RYPP-playlist ol li.selected > p {
+  color: #fff;
+}
+
+.RYPP .RYPP-playlist ol li.selected > img {
+  border: 2px solid #c03636;
+}
+
+.RYPP .RYPP-playlist ol li.selected:before {
+  content: "▶";
+  font-size: 10px;
+  color: #c03636;
+}
+
+.RYPP .RYPP-empty {
+  padding: 20px 14px;
+  text-align: center;
+  color: #bbb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.RYPP .RYPP-empty a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 6px 12px;
+  background: #c03636;
+  color: #fff;
+  text-decoration: none;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.RYPP .RYPP-empty a:hover {
+  background: #d94141;
+}
+
+.RYPP-items::-webkit-scrollbar {
+  width: 6px;
+  background: #2a2a2a;
+}
+
+.RYPP-items::-webkit-scrollbar-thumb {
+  background: #666;
+  border-radius: 3px;
+}
+.RYPP .RYPP-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #2b2b2b;
+  border-bottom: 1px solid #3a3a3a;
+  color: #e0e0e0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.RYPP .RYPP-group-header:hover {
+  background: #353535;
+}
+
+.RYPP .RYPP-group-header a {
+  color: #aaa;
+  text-decoration: none;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.RYPP .RYPP-group-header a:hover {
+  color: #fff;
+}

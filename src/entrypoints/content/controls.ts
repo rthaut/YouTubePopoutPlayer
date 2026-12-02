@@ -73,7 +73,7 @@ export const WatchForPageChanges = () => {
 const InsertPopoutEntryIntoContextMenu = () => {
   try {
     const contextMenu = document.querySelector<HTMLElement>(".ytp-contextmenu");
-    if (!contextMenu) {
+    if (!contextMenu || document.querySelector("ytd-miniplayer[active]")) {
       return false;
     }
 
@@ -167,8 +167,8 @@ const InsertPopoutButtonIntoPlayerControls = async () => {
       controls = document.querySelector<HTMLElement>(".ytp-right-controls");
     }
 
-    if (!controls) {
-      console.warn("Missing player controls");
+    if (!controls || controls.closest("ytd-miniplayer")) {
+      console.warn("Missing player controls or inside miniplayer");
       return false;
     }
 
