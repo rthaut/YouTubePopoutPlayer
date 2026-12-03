@@ -103,6 +103,10 @@ export default defineConfig({
       default_locale: "en",
       homepage_url: "https://rthaut.github.io/YouTubePopoutPlayer/",
       ...author_developer,
+      content_security_policy: {
+        extension_pages:
+          "script-src 'self'; object-src 'self'; img-src 'self' data: https://ytimg.com https://*.ytimg.com https://*.ggpht.com;",
+      },
       action: {
         default_title: "__MSG_BrowserActionTitle__",
       },

@@ -1,5 +1,9 @@
 import { IsVisible } from "@/utils/misc";
-import { GetPlaylistIDFromURL, GetVideoIDFromURL } from "@/utils/youtube";
+import { 
+  GetPlaylistIDFromURL,
+  GetVideoIDFromURL,
+  DetectWatchPageQueueIDFromDOM,
+ } from "@/utils/youtube";
 
 /**
  * Gets the video element for the primary video player on a YouTube video page
@@ -72,7 +76,10 @@ export const OpenPopoutForPageVideo = async (
   data: object = {},
 ): Promise<boolean> => {
   const id = GetVideoIDFromURL(window.location.href);
-  const list = GetPlaylistIDFromURL(window.location.href);
+  const list = GetPlaylistIDFromURL(window.location.href) ??
+    (window.location.pathname === "/watch"
+      ? DetectWatchPageQueueIDFromDOM()
+      : undefined);
 
   const {
     time,

@@ -3,8 +3,14 @@ import type {
   OpenPopoutData,
   RotateVideoData,
   RuntimeMessage,
+  ExportPlaylistData,
 } from "@/utils/types";
-import { GetPlaylistVideoIDsFromDOM } from "@/utils/youtube";
+import {
+   AddScrapedPlaylistToTempQueue,
+   GetPlaylistVideoIDsFromDOM,
+   ExportPlaylistFromDOM,  
+   ScrapePlaylistFromDOM,
+  } from "@/utils/youtube";
 
 import { InsertControlsAndWatch } from "./controls";
 import {
@@ -75,6 +81,17 @@ const OnRuntimeMessage = async (message: RuntimeMessage) => {
 
       case "get-playlist-videos":
         return GetPlaylistVideoIDsFromDOM();
+
+      case "get-scraped-playlist":
+        return ScrapePlaylistFromDOM();
+
+      case "export-playlist":
+        return ExportPlaylistFromDOM(
+          (message.data as ExportPlaylistData)?.format ?? "json",
+        );
+      case "add-playlist-to-temp-queue":
+        return AddScrapedPlaylistToTempQueue();
+
 
       case "get-video-player-info":
         return GetVideoPlayerInfo();

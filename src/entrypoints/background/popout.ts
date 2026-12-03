@@ -1,5 +1,5 @@
 import type { Browser } from "wxt/browser";
-
+import type { ScrapedPlaylistData } from "@/utils/types";
 import {
   OPTION_DEFAULTS,
   POPOUT_PLAYER_PARAM_NAME,
@@ -9,7 +9,12 @@ import {
 } from "@/utils/constants";
 import { GetDimensionForScreenPercentage, IsFirefox } from "@/utils/misc";
 import Options from "@/utils/options";
-import { GetPlaylistIDFromURL, GetVideoIDFromURL } from "@/utils/youtube";
+import {
+   GetPlaylistIDFromURL,
+   GetVideoIDFromURL,
+   GetTempQueue,
+   BuildEmbedPlaylistParam,
+   } from "@/utils/youtube";
 
 import { ShowBasicNotification } from "./notifications";
 import {
@@ -49,6 +54,11 @@ export const OpenPopoutBackgroundHelper = async ({
 }): Promise<boolean> => {
   const id = GetVideoIDFromURL(url);
   const list = includeList ? GetPlaylistIDFromURL(url) : undefined;
+  const parsedUrl = new URL(url);
+  const pp = parsedUrl.searchParams.get("pp") ?? "";
+  const isShuffledLink = 
+    parsedUrl.searchParams.get("shuffle") === "1" ||
+    (pp.includes("8AUB") && !parsedUrl.searchParams.has("index"));
 
   if (!(id || list)) {
     console.warn("No video or playlist detected from URL", url);
@@ -60,6 +70,7 @@ export const OpenPopoutBackgroundHelper = async ({
     list,
     rotation,
     originTabId: tabId,
+    isShuffled: isShuffledLink,
   });
 
   // we can't do anything if a tab ID wasn't given, as the "active" tab will now likely be the popout
@@ -91,6 +102,7 @@ export const OpenPopoutPlayer = async ({
   originalVideoHeight = undefined,
   rotation = 0,
   originTabId = -1,
+  isShuffled = false,
 }: {
   id?: string;
   list?: string;
@@ -99,6 +111,7 @@ export const OpenPopoutPlayer = async ({
   originalVideoHeight?: number;
   rotation?: number;
   originTabId?: number;
+  isShuffled?: boolean;
 }): Promise<object | null> => {
   let result;
 
@@ -147,8 +160,7 @@ export const OpenPopoutPlayer = async ({
       params.modestbranding = 0;
       break;
   }
-
-  if (behavior.resumePlayback) {
+    if (behavior.resumePlayback) {
     if (time <= START_THRESHOLD) {
       console.info(
         "[Background] OpenPopoutPlayer() :: Popout video will start from beginning",
@@ -158,27 +170,69 @@ export const OpenPopoutPlayer = async ({
     params.start = Math.round(time); // param must be an integer for the embedded player
   }
 
-  if (list !== undefined && list !== null && list !== "") {
-    if (list.toUpperCase() === "WL") {
-      // the embedded player does not support the Watch Later playlist natively
-      // as a workaround, get the video IDs from the DOM and make a manual playlist from them
-      try {
-        const videos = await browser.tabs.sendMessage(originTabId, {
-          action: "get-playlist-videos",
-        });
+  let scrapedPlaylist: ScrapedPlaylistData | undefined;
 
-        if (Array.isArray(videos) && videos.length > 1) {
-          params.playlist = videos.join(",");
-        }
-      } catch (error) {
-        // this only fails when using the context menu to open the Watch Later playlist from a link outside of YouTube
-        // since we can only get the Video IDs from the DOM, we have to be on YouTube, so there's nothing more we can do
-        void error;
+  if (list !== undefined && list !== null && list !== "") {
+    if (list.toUpperCase() === "TEMP_QUEUE") {
+      const queue = await GetTempQueue();
+      if (queue.length > 0) {
+        params.playlist = BuildEmbedPlaylistParam(queue, id || queue[0]?.videoId);
       }
     } else {
-      // `list` is the identifier for either: playlist, search, or user_uploads (as indicated by `listType`)
-      params.list = list;
-      params.listType = "playlist";
+      // Scrape the origin tab once so we have videos + sourcePlaylistEXTag
+      if (!isNaN(originTabId) && +originTabId > 0) {
+        try {
+          const scraped = (await browser.tabs.sendMessage(originTabId, {
+            action: "get-scraped-playlist",
+          })) as ScrapedPlaylistData | undefined;
+
+          if (
+            scraped &&
+            Array.isArray(scraped.videos) &&
+            scraped.videos.length > 0
+          ) {
+            scrapedPlaylist = scraped;
+            if (isShuffled) {
+              const randomIdx = Math.floor(
+                Math.random() * scraped.videos.length,
+              );
+              const randomVid = scraped.videos[randomIdx]?.videoId;
+              if (randomVid) {
+                id = randomVid;
+              }
+            }
+            await browser.storage.local.set({
+              [`playlist_cache_${list}`]: scraped,
+            });
+          }
+        } catch {
+          // Origin tab may not have an active YouTube content script
+        }
+      }
+
+      const tag = scrapedPlaylist?.sourcePlaylistEXTag;
+      const upperList = list.toUpperCase();
+      const requiresRollingEmbed =
+        tag === "WL" ||
+        tag === "isQueue" ||
+        tag === "isPrivate" ||
+        upperList === "WL" ||
+        upperList.startsWith("TLPQM");
+
+      if (requiresRollingEmbed) {
+        if (scrapedPlaylist && scrapedPlaylist.videos.length > 0) {
+          params.playlist = BuildEmbedPlaylistParam(
+            scrapedPlaylist.videos,
+            id ||
+              scrapedPlaylist.currentVideoId ||
+              scrapedPlaylist.videos[0]?.videoId,
+          );
+        }
+      } else {
+        // Native YouTube embed supports public/unlisted playlists & RD mixes directly
+        params.list = list;
+        params.listType = "playlist";
+      }
     }
   } else if (behavior.loop) {
     // to loop a single video, the `playlist` parameter value must be set to the video's ID
@@ -201,6 +255,22 @@ export const OpenPopoutPlayer = async ({
 
   const url = await GetUrlForPopoutPlayer(id, params);
 
+  let targetUrl = url;
+  const useExperimentalPlaylistUI = await Options.GetLocalOption(
+    "advanced",
+    "experimentalPlaylistUI",
+  );
+
+  if (useExperimentalPlaylistUI && list) {
+    const popoutParams = new URLSearchParams({
+      embedUrl: url,
+      list,
+      ...(id ? { v: id } : {}),
+      ...(isShuffled ? { shuffle: "1" } : {}),
+    });
+    targetUrl = `${browser.runtime.getURL("/popout.html")}?${popoutParams.toString()}`;
+  }
+
   const reuseExistingWindowsTabs = await Options.GetLocalOption(
     "behavior",
     "reuseWindowsTabs",
@@ -210,7 +280,7 @@ export const OpenPopoutPlayer = async ({
     const tabs = await GetPopoutPlayerTabs(originTabId);
     if (tabs.length > 0) {
       result = await Promise.all(
-        tabs.map((tab) => browser.tabs.update(tab.id, { url })),
+        tabs.map((tab) => browser.tabs.update(tab.id, { url: targetUrl })),
       );
       return result;
     }
@@ -223,17 +293,18 @@ export const OpenPopoutPlayer = async ({
 
   switch (behavior.target.toLowerCase()) {
     case "tab":
-      result = await OpenPopoutPlayerInTab(url, !openInBackground, originTabId);
+      result = await OpenPopoutPlayerInTab(targetUrl, !openInBackground, originTabId);
       break;
 
     case "window":
     default:
       result = await OpenPopoutPlayerInWindow(
-        url,
+        targetUrl,
         openInBackground,
         originTabId,
         originalVideoWidth,
         originalVideoHeight,
+        list,
       );
       break;
   }
@@ -280,10 +351,12 @@ export const OpenPopoutPlayerInWindow = async (
   originTabId: number = -1,
   originalVideoWidth: number = OPTION_DEFAULTS.size.width,
   originalVideoHeight: number = OPTION_DEFAULTS.size.height,
+  list?: boolean | string,
 ): Promise<object> => {
   const dimensions = await GetDimensionsForPopoutPlayerWindow(
     originalVideoWidth,
     originalVideoHeight,
+    list,
   );
 
   const createData = await AddContextualIdentityToDataObject(
@@ -396,6 +469,7 @@ export const GetUrlForPopoutPlayer = async (
 export const GetDimensionsForPopoutPlayerWindow = async (
   originalVideoWidth: number,
   originalVideoHeight: number,
+  list?: boolean | string,
 ): Promise<object> => {
   let width = originalVideoWidth ?? OPTION_DEFAULTS.size.width;
   let height = originalVideoHeight ?? OPTION_DEFAULTS.size.height;
@@ -422,6 +496,13 @@ export const GetDimensionsForPopoutPlayerWindow = async (
         // do nothing; use the original video player's dimensions instead
         break;
     }
+  }
+  const useExperimentalPlaylistUI = await Options.GetLocalOption(
+    "advanced",
+    "experimentalPlaylistUI",
+  );
+  if (useExperimentalPlaylistUI && list) {
+    width += 280;
   }
 
   // important: manually increasing dimensions to account for window frame

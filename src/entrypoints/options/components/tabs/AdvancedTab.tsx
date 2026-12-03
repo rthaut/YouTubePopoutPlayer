@@ -207,6 +207,17 @@ export default function AdvancedTab() {
     );
   }
 
+  function ExperimentalPlaylistUIControl() {
+    return (
+      <BasicToggleControl
+        domain={DOMAIN}
+        optionName="experimentalPlaylistUI"
+        label="Experimental: Playlist Navigation Sidebar"
+        description="Display a scrollable playlist sidebar alongside the video when popping out a YouTube playlist."
+      />
+    );
+  }
+
   return (
     <Box>
       <TabPanelHeader
@@ -239,6 +250,10 @@ export default function AdvancedTab() {
       <Divider />
       <Box sx={{ my: 2 }}>
         <AutoOpenControl />
+      </Box>
+        <Divider />
+      <Box sx={{ my: 2 }}>
+        <ExperimentalPlaylistUIControl />
       </Box>
     </Box>
   );
